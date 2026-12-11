@@ -1,0 +1,12 @@
+{
+  "name": "vetcare-ec",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test clinica.test.js"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
