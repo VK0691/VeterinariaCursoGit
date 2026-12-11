@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VetCareEC | Servicios Veterinarios</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f7f5;color:#172622;font:18px/1.5 system-ui}
+  header,main{max-width:1080px;margin:auto;padding:24px}
+  header{border-bottom:2px solid #172622;font-weight:800;letter-spacing:.02em}
+  h1{font:700 clamp(36px,7vw,76px)/1.05 Georgia;margin:32px 0 16px}
+  #servicios{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:20px}
+  article{border:1px solid #c6d2cc;background:#fff;border-top:8px solid #0f766e;padding:22px;border-radius:8px}
+  article:nth-child(2){border-top-color:#b45309}
+  article:nth-child(3){border-top-color:#2563eb}
+  h2{font:700 26px/1.2 Georgia;margin:8px 0}
+  #estado{font-weight:650;margin-top:20px}
+  small{color:#4b5d57;text-transform:uppercase;font-size:13px;letter-spacing:.05em}
+</style>
+<header>VetCareEC · Clínica Veterinaria</header>
+<main>
+  <h1>Servicios veterinarios</h1>
+  <p>Consulta la disponibilidad diaria por sede. Registro de citas de demostración.</p>
+  <section id="servicios" aria-label="Servicios veterinarios"></section>
+  <p role="status" id="estado"></p>
+</main>
+<script src="/app.js"></script>
+</html>
