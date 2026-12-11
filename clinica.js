@@ -50,3 +50,28 @@ export function reservar(db, servicio, clave, mascota = 'Mascota') {
     throw error;
   }
 }
+
+export function cancelar(db, citaId) {
+  if (!Number.isSafeInteger(citaId) || citaId <= 0) {
+    return { status: 400, mensaje: 'Identificador de cita inválido.' };
+  }
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const cita = db.prepare('SELECT id, servicio, estado FROM cita WHERE id=?').get(citaId);
+    let resultado;
+    if (!cita) {
+      resultado = { status: 404, mensaje: 'Cita no encontrada.' };
+    } else if (cita.estado === 'CANCELADA') {
+      resultado = { status: 409, mensaje: 'La cita ya fue cancelada previamente.' };
+    } else {
+      db.prepare("UPDATE cita SET estado='CANCELADA' WHERE id=?").run(citaId);
+      db.prepare('UPDATE servicio SET cupo=cupo+1 WHERE id=?').run(cita.servicio);
+      resultado = { status: 200, id: cita.id, estado: 'CANCELADA' };
+    }
+    db.exec('COMMIT');
+    return resultado;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}

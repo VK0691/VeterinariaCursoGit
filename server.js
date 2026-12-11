@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { abrir, reservar } from './clinica.js';
+import { abrir, reservar, cancelar } from './clinica.js';
 
 const db = abrir(process.env.VETCARE_DB || 'veterinaria.db');
 const rutas = {
@@ -53,6 +53,12 @@ createServer(async (req, res) => {
         return json(400, { mensaje: 'Datos inválidos.' });
       }
       const result = reservar(db, datos.servicio, datos.clave, datos.mascota);
+      return json(result.status, result);
+    }
+    const matchCancelar = req.method === 'POST' && req.url.match(/^\/api\/citas\/(\d+)\/cancelar$/);
+    if (matchCancelar) {
+      const citaId = Number(matchCancelar[1]);
+      const result = cancelar(db, citaId);
       return json(result.status, result);
     }
     json(404, { mensaje: 'Ruta no encontrada.' });

@@ -1,11 +1,13 @@
 const contenedor = document.querySelector('#servicios');
+const listaCitas = document.querySelector('#citas');
 const estado = document.querySelector('#estado');
 const inputMascota = document.querySelector('#mascota');
 
 async function cargar() {
-  const respuesta = await fetch('/api/servicios');
-  if (!respuesta.ok) throw Error();
-  const servicios = await respuesta.json();
+  const [resServicios, resCitas] = await Promise.all([fetch('/api/servicios'), fetch('/api/citas')]);
+  if (!resServicios.ok || !resCitas.ok) throw Error();
+  const [servicios, citas] = await Promise.all([resServicios.json(), resCitas.json()]);
+
   contenedor.replaceChildren();
   for (const servicio of servicios) {
     const tarjeta = document.createElement('article');
@@ -51,6 +53,41 @@ async function cargar() {
     };
     tarjeta.append(boton);
     contenedor.append(tarjeta);
+  }
+
+  listaCitas.replaceChildren();
+  if (!citas.length) {
+    const vacio = document.createElement('p');
+    vacio.textContent = 'Aún no hay citas registradas.';
+    listaCitas.append(vacio);
+    return;
+  }
+  for (const c of citas) {
+    const fila = document.createElement('div');
+    fila.className = 'cita-item';
+    const info = document.createElement('span');
+    info.textContent = `Cita #${c.id} · ${c.mascota} · ${c.servicioNombre} · Estado: ${c.estado}`;
+    fila.append(info);
+    if (c.estado === 'ACTIVA') {
+      const btnCancelar = document.createElement('button');
+      btnCancelar.className = 'secundario';
+      btnCancelar.textContent = 'Cancelar cita';
+      btnCancelar.onclick = async () => {
+        btnCancelar.disabled = true;
+        try {
+          const r = await fetch(`/api/citas/${c.id}/cancelar`, { method: 'POST' });
+          const res = await r.json();
+          estado.textContent = r.ok
+            ? `Cita #${c.id} cancelada y cupo repuesto.`
+            : res.mensaje || 'No se pudo cancelar la cita.';
+        } catch {
+          estado.textContent = 'Error de conexión al intentar cancelar la cita.';
+        }
+        await cargar();
+      };
+      fila.append(btnCancelar);
+    }
+    listaCitas.append(fila);
   }
 }
 
