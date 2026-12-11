@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { abrir } from './clinica.js';
+import { abrir, reservar } from './clinica.js';
 
 const db = abrir(process.env.VETCARE_DB || 'veterinaria.db');
 const rutas = {
@@ -21,6 +21,39 @@ createServer(async (req, res) => {
     }
     if (req.method === 'GET' && req.url === '/api/servicios') {
       return json(200, db.prepare('SELECT * FROM servicio ORDER BY id').all());
+    }
+    if (req.method === 'GET' && req.url === '/api/citas') {
+      return json(
+        200,
+        db
+          .prepare(
+            `SELECT c.id, c.servicio, s.nombre AS servicioNombre, c.mascota, c.estado
+             FROM cita c JOIN servicio s ON s.id = c.servicio ORDER BY c.id DESC`
+          )
+          .all()
+      );
+    }
+    if (req.method === 'POST' && req.url === '/api/citas') {
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 2048) return json(413, {});
+      }
+      let datos;
+      try {
+        datos = JSON.parse(body);
+      } catch {
+        return json(400, { mensaje: 'JSON inválido.' });
+      }
+      if (
+        !Number.isSafeInteger(datos?.servicio) ||
+        typeof datos?.clave !== 'string' ||
+        !/^[-\w]{6,80}$/.test(datos.clave)
+      ) {
+        return json(400, { mensaje: 'Datos inválidos.' });
+      }
+      const result = reservar(db, datos.servicio, datos.clave, datos.mascota);
+      return json(result.status, result);
     }
     json(404, { mensaje: 'Ruta no encontrada.' });
   } catch {
