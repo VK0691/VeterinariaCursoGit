@@ -118,3 +118,23 @@ test('C05: Cancelar con ID inexistente o invalido no altera cupos', () => {
     db.close();
   }
 });
+
+test('C06: Reintentar con clave de cita cancelada devuelve 409 y permite nueva reserva', () => {
+  const db = abrir(':memory:');
+  try {
+    const primera = reservar(db, 1, 'clave-cancelada-1', 'Nala');
+    assert.equal(primera.status, 201);
+    assert.equal(cancelar(db, primera.id).status, 200);
+    assert.equal(db.prepare('SELECT cupo FROM servicio WHERE id=1').get().cupo, 1);
+
+    const reintento = reservar(db, 1, 'clave-cancelada-1', 'Nala');
+    assert.equal(reintento.status, 409);
+
+    const nueva = reservar(db, 1, 'clave-nueva-2', 'Rocky');
+    assert.equal(nueva.status, 201);
+    assert.equal(db.prepare('SELECT cupo FROM servicio WHERE id=1').get().cupo, 0);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM cita WHERE estado='ACTIVA'").get().n, 1);
+  } finally {
+    db.close();
+  }
+});

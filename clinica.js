@@ -27,13 +27,17 @@ export function abrir(ruta) {
 export function reservar(db, servicio, clave, mascota = 'Mascota') {
   db.exec('BEGIN IMMEDIATE');
   try {
-    const previa = db.prepare('SELECT id, servicio FROM cita WHERE clave=?').get(clave);
+    const previa = db.prepare('SELECT id, servicio, estado FROM cita WHERE clave=?').get(clave);
     let resultado;
     if (previa) {
-      resultado =
-        previa.servicio === servicio
-          ? { status: 200, id: previa.id }
-          : { status: 409, mensaje: 'La clave corresponde a otro servicio.' };
+      if (previa.estado === 'CANCELADA') {
+        resultado = { status: 409, mensaje: 'La cita asociada a esta clave ya fue cancelada.' };
+      } else {
+        resultado =
+          previa.servicio === servicio
+            ? { status: 200, id: previa.id }
+            : { status: 409, mensaje: 'La clave corresponde a otro servicio.' };
+      }
     } else if (db.prepare('UPDATE servicio SET cupo=cupo-1 WHERE id=? AND cupo>0').run(servicio).changes) {
       const nombreMascota = typeof mascota === 'string' && mascota.trim() ? mascota.trim().slice(0, 60) : 'Mascota';
       const cita = db
